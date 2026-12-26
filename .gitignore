@@ -1,0 +1,38 @@
+
+# Java / Spring Boot
+target/
+*.class
+*.jar
+*.war
+.gradle/
+build/
+.idea/
+*.iml
+
+# React / Node.js
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+*.pkl
+*.joblib
+
+# Environment and secrets
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
