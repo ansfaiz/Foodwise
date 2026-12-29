@@ -252,7 +252,7 @@ class AuthIntegrationTest {
     @Test
     void login_success_returnsValidHs256JwtAndUserSummary() throws Exception {
         registerSampleUser("rahul@example.com", "StrongPass123");
-        User savedUser = userRepository.findByEmail("rahul@example.com").orElseThrow();
+        User savedUser = userRepository.findWithOrganizationByEmail("rahul@example.com").orElseThrow();
 
         String loginPayload = """
                 {
@@ -274,6 +274,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.data.user.fullName").value("Rahul Kumar"))
                 .andExpect(jsonPath("$.data.user.email").value("rahul@example.com"))
                 .andExpect(jsonPath("$.data.user.organizationId").value(savedUser.getOrganization().getId()))
+                .andExpect(jsonPath("$.data.user.organizationName").value(savedUser.getOrganization().getOrganizationName()))
                 .andExpect(jsonPath("$.errors").doesNotExist())
                 .andReturn();
 

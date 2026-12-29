@@ -124,7 +124,8 @@ For full component details and sequence diagrams, see [docs/production/SYSTEM_AR
 ```text
 Foodwise/
 ├── .github/workflows/
-│   └── backend-cicd.yml          # GitHub Actions CI/CD (test, Docker build, Render hook)
+│   ├── backend-cicd.yml          # GitHub Actions CI/CD (test, Docker build, Render hook)
+│   └── frontend-cicd.yml         # GitHub Actions CI/CD (typecheck, lint, OpenNext, Cloudflare Workers)
 ├── backend/
 │   ├── Dockerfile                # Multi-stage Java 21 build (non-root runtime user)
 │   ├── .dockerignore
@@ -142,7 +143,7 @@ Foodwise/
 │   ├── FOODWISE_BACKEND_IMPLEMENTATION_REPORT.md
 │   ├── FOODWISE_TIDB_COMPATIBILITY_TEST_REPORT.md
 │   └── DEVELOPER_TOOLS_SETUP.md
-├── frontend/                     # Reserved for frontend team
+├── frontend/                     # Next.js 16 App Router frontend (Cloudflare Workers via OpenNext)
 ├── ml-service/                   # Reserved for future ML service
 └── README.md
 ```
@@ -271,7 +272,7 @@ See [docs/production/SECURITY.md](docs/production/SECURITY.md) and [docs/product
 
 | Verification | Type | Result | Report |
 |---|---|---|---|
-| Maven test suite (`./mvnw test`) | Automated (H2) | `41` run, `0` failed, `0` errors, `2` skipped | [Implementation Report](docs/FOODWISE_BACKEND_IMPLEMENTATION_REPORT.md) |
+| Maven test suite (`./mvnw test`) | Automated (H2) | `42` run, `0` failed, `0` errors, `2` skipped | [Implementation Report](docs/FOODWISE_BACKEND_IMPLEMENTATION_REPORT.md) |
 | Deployment hardening tests (CORS, Actuator, rate limits) | Automated (H2) | `6 / 6` passed | [Implementation Report](docs/FOODWISE_BACKEND_IMPLEMENTATION_REPORT.md) |
 | Live API E2E workflow (incl. real Gemini) | Live integration | Initial: `38 / 40` passed (`2` test-harness payload mismatches); focused retest: `10 / 10` passed | [E2E Test Report](docs/FOODWISE_API_E2E_TEST_REPORT.md) |
 | TiDB Cloud Starter compatibility | Live DB test | `21 / 21` DDL passed; 2 adaptations applied in v1.3.2 | [TiDB Report](docs/FOODWISE_TIDB_COMPATIBILITY_TEST_REPORT.md) |
@@ -298,7 +299,16 @@ See [docs/production/DEPLOYMENT.md](docs/production/DEPLOYMENT.md) for full inst
 
 ## Frontend Integration
 
-Frontend documentation, setup instructions, architecture, screenshots, and UI-specific information will be maintained by the frontend development team.
+The FoodWise web frontend in `frontend/` is implemented with **Next.js `16.4.6`** (App Router), **React `19`**, **TypeScript `5.7.3`**, and **Tailwind CSS `4.3.3`**, communicating with the Spring Boot backend via `NEXT_PUBLIC_API_BASE_URL`.
+
+- **Routes:** `/`, `/auth`, `/dashboard`, `/dishes`, `/events/new`, `/events/[id]`, `/events/[id]/predictions`, `/events/[id]/feedback`, `/history`.
+- **Session & Auth:** Uses `POST /api/auth/login` (returning `organizationName` in `data.user`) with Bearer JWT stored in `sessionStorage` (`foodwise_session`).
+- **Local Commands (from `frontend/`):** `npm run dev` (development), `npm run typecheck` (TypeScript), `npm run lint` (ESLint), `npm run build` (Next.js production build), `npm run cf:build` (Cloudflare Workers OpenNext build).
+- **Deployment Target:** Cloudflare Workers (`foodwise`) via `@opennextjs/cloudflare@1.20.20` and `.github/workflows/frontend-cicd.yml` (configuration validated locally; first production deployment pending).
+
+> **Package Manager Note:** `frontend/package.json` declares `pnpm@12.3.4` and `frontend/pnpm-lock.yaml` is currently stale; frontend CI uses `npm ci` with `frontend/package-lock.json`.
+
+For full integration details, see [docs/production/FRONTEND_HANDOFF.md](docs/production/FRONTEND_HANDOFF.md) and [docs/production/DEPLOYMENT.md](docs/production/DEPLOYMENT.md).
 
 ---
 
@@ -316,6 +326,6 @@ Frontend documentation, setup instructions, architecture, screenshots, and UI-sp
 
 ## Current Project Status
 
-- **Implemented & Verified:** Core backend workflow (Auth, Dish, Event, Prediction via Gemini/Spring AI, Feedback, History), TiDB compatibility & `ddl-auto=validate`, CORS, Actuator health, in-memory rate limiting, multi-stage Docker image with local runtime verification, and GitHub Actions CI/CD workflow.
-- **Pending Manual Activation:** Adding `RENDER_DEPLOY_HOOK_URL` in GitHub Secrets and triggering the first Render deployment from `main`.
-- **Known Limitations:** In-memory rate limiting is single-instance only; no refresh/logout endpoints; no OpenAPI/Swagger UI; no automated DB backup/restore verification in this repo.
+- **Implemented & Verified:** Core backend workflow (Auth incl. `organizationName` in login response, Dish, Event incl. paginated `GET /api/events`, Prediction via Gemini/Spring AI, Feedback, History), TiDB compatibility & `ddl-auto=validate`, CORS, Actuator health, in-memory rate limiting, multi-stage Docker image with local runtime verification, GitHub Actions backend CI/CD workflow, and the Next.js `16.4.6` frontend integrated end-to-end with the backend. Cloudflare Workers (`foodwise`) OpenNext build and `wrangler deploy --dry-run` are validated locally.
+- **Pending Manual Activation:** Adding `RENDER_DEPLOY_HOOK_URL` in GitHub Secrets and triggering the first Render deployment from `main`, plus completing the first Cloudflare Workers production deployment and aligning backend `CORS_ALLOWED_ORIGINS` with the deployed `workers.dev` origin.
+- **Known Limitations:** In-memory rate limiting is single-instance only; no refresh/logout endpoints; no OpenAPI/Swagger UI; no automated DB backup/restore verification in this repo; `frontend/package.json` declares `pnpm@12.3.4` while CI uses `npm ci` with `frontend/package-lock.json`.

@@ -8,12 +8,17 @@ import com.foodwise.backend.dish.DishRepository;
 import com.foodwise.backend.event.dto.AddEventDishesRequest;
 import com.foodwise.backend.event.dto.AddEventDishesResponse;
 import com.foodwise.backend.event.dto.EventDetailResponse;
+import com.foodwise.backend.event.dto.EventPageResponse;
+import com.foodwise.backend.event.dto.EventSummaryResponse;
 import com.foodwise.backend.event.dto.EventUpsertRequest;
 import com.foodwise.backend.event.dto.RemoveEventDishResponse;
 import com.foodwise.backend.exception.CoreApiException;
 import com.foodwise.backend.exception.CoreErrorCodes;
 import com.foodwise.backend.prediction.PredictionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,6 +73,25 @@ public class EventService {
 
         Event saved = eventRepository.save(event);
         return toDetailResponse(saved, List.of(), Map.of());
+    }
+
+    @Transactional(readOnly = true)
+    public EventPageResponse listEvents(int page, int size) {
+        if (page < 0 || size < 1 || size > 500) {
+            throw new CoreApiException(HttpStatus.BAD_REQUEST, CoreErrorCodes.VALIDATION_FAILED,
+                    "page must be >= 0 and size must be between 1 and 500.");
+        }
+        Long orgId = tenantContextService.requireCurrentTenant().organizationId();
+        PageRequest pageable = PageRequest.of(page, size,
+                Sort.by(Sort.Order.desc("eventDate"), Sort.Order.desc("id")));
+        Page<Event> result = eventRepository.findByOrganizationId(orgId, pageable);
+        return new EventPageResponse(
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.getContent().stream().map(EventSummaryResponse::from).toList()
+        );
     }
 
     @Transactional(readOnly = true)

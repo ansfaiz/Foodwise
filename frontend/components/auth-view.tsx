@@ -233,11 +233,6 @@ export default function AuthView({ initialMode = 'login' }: { initialMode?: Auth
 
     try {
       await registerAccount(payload)
-      try {
-        window.localStorage.setItem(`foodwise_org_name_${email}`, organizationName)
-      } catch {
-        // Ignore storage errors
-      }
       setReg(INITIAL_REGISTER_STATE)
       setLoginEmail(email)
       setLoginPassword('')
@@ -294,6 +289,7 @@ export default function AuthView({ initialMode = 'login' }: { initialMode?: Auth
           fullName: authData.user.fullName,
           email: authData.user.email,
           organizationId: authData.user.organizationId,
+          organizationName: authData.user.organizationName,
         },
       })
       setLoginPassword('')

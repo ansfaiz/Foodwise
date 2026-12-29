@@ -1,0 +1,153 @@
+name: Frontend CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-cicd.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-cicd.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Validate Frontend (Cloudflare Workers)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout repository (SHA-256, stable ref)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_REF}"
+          git checkout --force FETCH_HEAD
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Generate Next.js route types
+        working-directory: frontend
+        run: npx next typegen
+
+      - name: Run TypeScript check
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run ESLint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build for Cloudflare Workers (OpenNext)
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
+        run: npm run cf:build
+
+      - name: Verify Cloudflare Worker bundle artifacts
+        working-directory: frontend
+        run: |
+          test -f .open-next/worker.js
+          test -d .open-next/assets
+          ls -la .open-next/worker.js
+          echo "Cloudflare Worker bundle validated successfully."
+
+  deploy:
+    name: Deploy Frontend to Cloudflare Workers
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: frontend-deploy-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository (SHA-256, stable ref)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT_REF: ${{ github.sha }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${CHECKOUT_REF}"
+          git checkout --force FETCH_HEAD
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Validate required production configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "ERROR: Missing required GitHub secret CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "ERROR: Missing required GitHub secret CLOUDFLARE_ACCOUNT_ID"
+            exit 1
+          fi
+          if [ -z "${NEXT_PUBLIC_API_BASE_URL}" ]; then
+            echo "ERROR: Missing required GitHub secret NEXT_PUBLIC_API_BASE_URL"
+            exit 1
+          fi
+          case "${NEXT_PUBLIC_API_BASE_URL}" in
+            https://*)
+              ;;
+            *)
+              echo "ERROR: NEXT_PUBLIC_API_BASE_URL must use https:// in production."
+              exit 1
+              ;;
+          esac
+          case "${NEXT_PUBLIC_API_BASE_URL}" in
+            *localhost*|*127.0.0.1*)
+              echo "ERROR: NEXT_PUBLIC_API_BASE_URL must not point to localhost in production."
+              exit 1
+              ;;
+          esac
+          echo "Production configuration validated."
+
+      - name: Build for Cloudflare Workers (OpenNext)
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+        run: npm run cf:build
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: frontend
+          command: deploy

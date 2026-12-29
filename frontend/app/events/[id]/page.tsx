@@ -19,13 +19,12 @@ import { useAuth } from '@/components/auth-context'
 import { addEventDishes, cancelEvent, getEvent, removeEventDish } from '@/lib/api/events'
 import { listDishes } from '@/lib/api/dishes'
 import { ApiClientError } from '@/lib/api/client'
-import { saveTrackedEvent } from '@/lib/event-store'
 import type { DishResponse, EventDetailResponse } from '@/lib/types/api'
 
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>()
   const eventId = Number(params.id)
-  const { accessToken, user, signOut } = useAuth()
+  const { accessToken, signOut } = useAuth()
 
   const [event, setEvent] = useState<EventDetailResponse | null>(null)
   const [catalog, setCatalog] = useState<DishResponse[]>([])
@@ -37,7 +36,7 @@ export default function EventDetailPage() {
   const [success, setSuccess] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
-    if (!accessToken || !user || !Number.isInteger(eventId) || eventId <= 0) return
+    if (!accessToken || !Number.isInteger(eventId) || eventId <= 0) return
     setLoading(true)
     setError(null)
     try {
@@ -47,19 +46,12 @@ export default function EventDetailPage() {
       ])
       setEvent(ev)
       setCatalog(dishes)
-      saveTrackedEvent(user.organizationId, {
-        id: ev.id,
-        name: ev.name,
-        eventDate: ev.eventDate,
-        expectedGuestCount: ev.expectedGuestCount,
-        status: ev.status,
-      })
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to load event.')
     } finally {
       setLoading(false)
     }
-  }, [accessToken, user, eventId, signOut])
+  }, [accessToken, eventId, signOut])
 
   useEffect(() => {
     loadData()
@@ -131,8 +123,27 @@ export default function EventDetailPage() {
 
   return (
     <DashboardShell
-      title={event ? event.name : `Event #${eventId}`}
-      subtitle={event ? `${event.eventDate} · ${event.expectedGuestCount} expected guests · ${event.status}` : 'Manage event details, dishes, forecasts, and feedback.'}
+      title={
+        loading ? (
+          <span
+            aria-label="Loading event"
+            className="inline-block h-9 w-56 animate-pulse rounded-xl bg-[#231a15]/10 align-middle"
+          />
+        ) : event ? (
+          event.name
+        ) : error ? (
+          'Unable to load event'
+        ) : (
+          'Event not found'
+        )
+      }
+      subtitle={
+        loading
+          ? 'Loading event details…'
+          : event
+            ? `${event.eventDate} · ${event.expectedGuestCount} expected guests · ${event.status}`
+            : 'Manage event details, dishes, forecasts, and feedback.'
+      }
       actions={
         event && (
           <>

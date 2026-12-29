@@ -2,7 +2,7 @@
 
 **Authoritative Sources:** All 6 Spring `@RestController` classes and their request/response DTOs in `backend/src/main/java/com/foodwise/backend/`.  
 **OpenAPI / Swagger:** Not currently generated (`springdoc-openapi` is not in `backend/pom.xml`).  
-**Total Implemented Endpoints:** 16
+**Total Implemented Endpoints:** 17 business endpoints + 2 public Actuator endpoints (`/actuator/health`, `/actuator/info`)
 
 ---
 
@@ -64,7 +64,8 @@
         "id": 2,
         "fullName": "Jane Doe",
         "email": "user@example.com",
-        "organizationId": 2
+        "organizationId": 2,
+        "organizationName": "Example Catering Services"
       }
     },
     "errors": null
@@ -96,12 +97,37 @@ All endpoints require Bearer JWT and are organization-scoped.
 
 | Method | Path | Success | Purpose |
 |---|---|---|---|
+| `GET` | `/api/events?page=0&size=20` | `200 OK` | List org events (paginated, sorted `eventDate DESC, id DESC`) |
 | `POST` | `/api/events` | `201 Created` | Create event (`PLANNED`) |
 | `GET` | `/api/events/{id}` | `200 OK` | Get event detail + dishes + counts |
 | `PUT` | `/api/events/{id}` | `200 OK` | Update event |
 | `POST` | `/api/events/{id}/cancel` | `200 OK` | Cancel event (`CANCELLED`) |
 | `POST` | `/api/events/{id}/dishes` | `201 Created` | Attach Main Course dishes |
 | `DELETE` | `/api/events/{id}/dishes/{eventDishId}` | `200 OK` | Remove dish from event |
+
+- **Pagination (`GET /api/events`):**
+  - Query parameters: `page` (`int`, default `0`, must be `>= 0`), `size` (`int`, default `20`, must be `1..500`). Invalid values return `400 VALIDATION_FAILED`.
+  - Sorting: fixed default `eventDate DESC, id DESC`.
+  - Tenant isolation: resolves `organizationId` exclusively via `TenantContextService` from the authenticated JWT.
+  - Response (`EventPageResponse`, unwrapped):
+    ```json
+    {
+      "page": 0,
+      "size": 20,
+      "totalElements": 3,
+      "totalPages": 1,
+      "content": [
+        {
+          "id": 12,
+          "name": "Annual Gala",
+          "eventDate": "2026-12-30",
+          "expectedGuestCount": 250,
+          "status": "PLANNED"
+        }
+      ]
+    }
+    ```
+  - Item DTO (`EventSummaryResponse`): `id`, `name`, `eventDate`, `expectedGuestCount`, `status`.
 
 - **`EventUpsertRequest`:** `name` (req, 1–160), `eventDate` (`YYYY-MM-DD`, req), `eventType` (req), `mealType` (req), `servingStyle` (req), `isFestivalOrHoliday` (bool, req), `expectedGuestCount` (int ≥1, req), `notes` (opt, ≤1000), `plannedOtherCategoryCounts` (`OtherCategoryCountsDto`, req: `starterCount`, `dessertCount`, `beverageCount`, `saladCount`, `accompanimentCount`, `otherCount` — all int ≥0).
 - **`AddEventDishesRequest`:** `dishes` (non-empty list of `{ dishId (req), plannedPortionQty (opt ≥0), notes (opt ≤500), unplanned (opt), unit (opt) }`).

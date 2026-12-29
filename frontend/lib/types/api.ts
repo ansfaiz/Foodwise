@@ -72,6 +72,7 @@ export interface AuthUser {
   fullName: string
   email: string
   organizationId: number
+  organizationName?: string
 }
 
 export interface AuthResponse {
@@ -159,6 +160,22 @@ export interface EventDishSummary {
   unplanned?: boolean
   addedAfterPrediction?: boolean
   notes?: string | null
+}
+
+export interface EventSummaryResponse {
+  id: number
+  name: string
+  eventDate: string
+  expectedGuestCount: number
+  status: EventStatus
+}
+
+export interface EventPageResponse {
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  content: EventSummaryResponse[]
 }
 
 export interface EventDetailResponse {

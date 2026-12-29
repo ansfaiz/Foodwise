@@ -112,8 +112,28 @@ export default function EventPredictionsPage() {
 
   return (
     <DashboardShell
-      title={eventName ? `AI Forecast · ${eventName}` : `AI Forecast · Event #${eventId}`}
-      subtitle="Generate a retrieval-augmented consumption forecast powered by Gemini and your organization's historical data."
+      title={
+        loading ? (
+          <>
+            AI Forecast ·{' '}
+            <span
+              aria-label="Loading event"
+              className="inline-block h-8 w-44 animate-pulse rounded-xl bg-[#231a15]/10 align-middle"
+            />
+          </>
+        ) : eventName ? (
+          `AI Forecast · ${eventName}`
+        ) : error ? (
+          'AI Forecast · Unable to load event'
+        ) : (
+          'AI Forecast · Event not found'
+        )
+      }
+      subtitle={
+        loading
+          ? 'Loading event forecast…'
+          : "Generate a retrieval-augmented consumption forecast powered by Gemini and your organization's historical data."
+      }
       actions={
         <>
           <Link

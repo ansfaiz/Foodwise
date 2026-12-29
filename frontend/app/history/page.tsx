@@ -5,13 +5,13 @@ import { AlertCircle, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import DashboardShell from '@/components/dashboard/dashboard-shell'
 import { useAuth } from '@/components/auth-context'
 import { listDishes } from '@/lib/api/dishes'
+import { listEvents } from '@/lib/api/events'
 import { listHistoricalRecords } from '@/lib/api/history'
 import { ApiClientError } from '@/lib/api/client'
-import { loadTrackedEvents } from '@/lib/event-store'
 import type { HistoricalRecordPageResponse } from '@/lib/types/api'
 
 export default function HistoryPage() {
-  const { accessToken, user, signOut } = useAuth()
+  const { accessToken, signOut } = useAuth()
   const [data, setData] = useState<HistoricalRecordPageResponse | null>(null)
   const [dishNames, setDishNames] = useState<Record<number, string>>({})
   const [eventNames, setEventNames] = useState<Record<number, string>>({})
@@ -26,17 +26,16 @@ export default function HistoryPage() {
     setLoading(true)
     setError(null)
     try {
-      if (user) {
-        const tracked = loadTrackedEvents(user.organizationId)
-        const evMap: Record<number, string> = {}
-        for (const ev of tracked) evMap[ev.id] = ev.name
-        setEventNames(evMap)
-      }
-
-      const [dishes, res] = await Promise.all([
+      const [dishes, eventsPage, res] = await Promise.all([
         listDishes(accessToken, { onUnauthorized: signOut }).catch(() => []),
+        listEvents(accessToken, { page: 0, size: 100 }, signOut).catch(() => null),
         listHistoricalRecords(accessToken, { page, size, mlEligibleOnly }, signOut),
       ])
+      const evMap: Record<number, string> = {}
+      if (eventsPage) {
+        for (const ev of eventsPage.content) evMap[ev.id] = ev.name
+      }
+      setEventNames(evMap)
       const dMap: Record<number, string> = {}
       for (const d of dishes) dMap[d.id] = d.name
       setDishNames(dMap)
@@ -46,7 +45,7 @@ export default function HistoryPage() {
     } finally {
       setLoading(false)
     }
-  }, [accessToken, user, page, mlEligibleOnly, signOut])
+  }, [accessToken, page, mlEligibleOnly, signOut])
 
   useEffect(() => {
     loadHistory()
