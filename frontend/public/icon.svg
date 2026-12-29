@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48" fill="none">
+  <title>FoodWise</title>
+  <defs>
+    <linearGradient id="fw-bg" x1="3" y1="3" x2="45" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D95738"/>
+      <stop offset="100%" stop-color="#A63A24"/>
+    </linearGradient>
+    <linearGradient id="fw-shine" x1="10" y1="4" x2="36" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF8F2" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FDF8F2" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#fw-bg)"/>
+  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#fw-shine)"/>
+
+  <!-- Serving dome knob (saffron gold) -->
+  <circle cx="24" cy="14.5" r="2.7" fill="#F4B860"/>
+
+  <!-- Minimal leaf / sprout crest -->
+  <path d="M24 12C25.6 9.1 28.4 8.2 30.8 8.7C30.4 11.1 28 12.8 24 12Z" fill="#7AB88A"/>
+
+  <!-- Cloche / serving dome -->
+  <path d="M12 30C12 22.8 17.37 17.5 24 17.5C30.63 17.5 36 22.8 36 30" stroke="#FDF8F2" stroke-width="2.3" stroke-linecap="round"/>
+
+  <!-- Subtle inner dome arc -->
+  <path d="M16.9 26C18.35 22.9 20.9 21.4 23.8 21.4" stroke="#F4B860" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.88"/>
+
+  <!-- Serving platter base -->
+  <path d="M9.5 31.2H38.5" stroke="#FDF8F2" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M14.5 35.5H33.5" stroke="#F4B860" stroke-width="2" stroke-linecap="round"/>
+</svg>
