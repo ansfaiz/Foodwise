@@ -7,7 +7,10 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
   History,
+  Loader2,
   Search,
   Sparkles,
   UtensilsCrossed,
@@ -15,27 +18,31 @@ import {
 import DashboardShell from '@/components/dashboard/dashboard-shell'
 import { useAuth } from '@/components/auth-context'
 import { listDishes } from '@/lib/api/dishes'
+import { listEvents } from '@/lib/api/events'
 import { listHistoricalRecords } from '@/lib/api/history'
 import { ApiClientError } from '@/lib/api/client'
-import { loadTrackedEvents, type TrackedEventSummary } from '@/lib/event-store'
+import type { EventPageResponse } from '@/lib/types/api'
+
+const EVENTS_PAGE_SIZE = 20
 
 export default function DashboardPage() {
   const router = useRouter()
   const { accessToken, user, signOut } = useAuth()
   const [dishCount, setDishCount] = useState<number | null>(null)
   const [historyCount, setHistoryCount] = useState<number | null>(null)
-  const [recentEvents, setRecentEvents] = useState<TrackedEventSummary[]>([])
+  const [eventsPage, setEventsPage] = useState<EventPageResponse | null>(null)
+  const [page, setPage] = useState(0)
   const [lookupId, setLookupId] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [statsLoading, setStatsLoading] = useState(true)
+  const [eventsLoading, setEventsLoading] = useState(true)
 
   useEffect(() => {
     if (!accessToken || !user) return
-    setRecentEvents(loadTrackedEvents(user.organizationId))
 
     let active = true
     const loadStats = async () => {
-      setLoading(true)
+      setStatsLoading(true)
       setError(null)
       try {
         const [dishes, history] = await Promise.all([
@@ -53,7 +60,7 @@ export default function DashboardPage() {
           setError('Unable to load workspace summary from backend.')
         }
       } finally {
-        if (active) setLoading(false)
+        if (active) setStatsLoading(false)
       }
     }
 
@@ -62,6 +69,37 @@ export default function DashboardPage() {
       active = false
     }
   }, [accessToken, user, signOut])
+
+  useEffect(() => {
+    if (!accessToken || !user) return
+
+    let active = true
+    const loadEvents = async () => {
+      setEventsLoading(true)
+      try {
+        const res = await listEvents(accessToken, { page, size: EVENTS_PAGE_SIZE }, signOut)
+        if (!active) return
+        setEventsPage(res)
+      } catch (err) {
+        if (!active) return
+        if (err instanceof ApiClientError) {
+          setError(err.message)
+        } else {
+          setError('Unable to load events from backend.')
+        }
+      } finally {
+        if (active) setEventsLoading(false)
+      }
+    }
+
+    loadEvents()
+    return () => {
+      active = false
+    }
+  }, [accessToken, user, page, signOut])
+
+  const events = eventsPage?.content ?? []
+  const totalPages = Math.max(1, eventsPage?.totalPages ?? 1)
 
   const handleLookup = (e: FormEvent) => {
     e.preventDefault()
@@ -109,7 +147,7 @@ export default function DashboardPage() {
             <UtensilsCrossed className="h-5 w-5 text-[#c84b31]" />
           </div>
           <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">
-            {loading ? '—' : (dishCount ?? 0)}
+            {statsLoading ? '—' : (dishCount ?? 0)}
           </p>
           <Link href="/dishes" style={{ color: '#c84b31' }} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold hover:underline">
             Manage catalog <ArrowRight className="h-3.5 w-3.5" />
@@ -129,7 +167,7 @@ export default function DashboardPage() {
             <History className="h-5 w-5 text-[#2d5a3f]" />
           </div>
           <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">
-            {loading ? '—' : (historyCount ?? 0)}
+            {statsLoading ? '—' : (historyCount ?? 0)}
           </p>
           <Link href="/history" style={{ color: '#2d5a3f' }} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold hover:underline">
             View records <ArrowRight className="h-3.5 w-3.5" />
@@ -145,11 +183,13 @@ export default function DashboardPage() {
           className="rounded-2xl border border-l-4 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:saturate-150 hover:shadow-md"
         >
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7a5d29]">
-            <span>Tracked Events</span>
+            <span>Total Events</span>
             <Sparkles className="h-5 w-5 text-[#c98a22]" />
           </div>
-          <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">{recentEvents.length}</p>
-          <p className="mt-2 text-xs font-medium text-[#7a5d29]">Stored locally for quick access</p>
+          <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">
+            {eventsLoading && !eventsPage ? '—' : (eventsPage?.totalElements ?? 0)}
+          </p>
+          <p className="mt-2 text-xs font-medium text-[#7a5d29]">Organization events</p>
         </div>
       </section>
 
@@ -162,9 +202,13 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {recentEvents.length === 0 ? (
+        {eventsLoading ? (
+          <div className="mt-6 flex items-center justify-center py-10 text-sm text-[#68584e]">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading events…
+          </div>
+        ) : events.length === 0 ? (
           <div className="mt-6 rounded-xl border border-dashed border-[#231a15]/20 bg-[#fdf8f2] px-6 py-10 text-center">
-            <p className="text-sm font-medium text-[#231a15]">No events tracked in this browser yet.</p>
+            <p className="text-sm font-medium text-[#231a15]">No events created yet.</p>
             <p className="mt-1 text-xs text-[#68584e]">Create your first event to start attaching dishes and generating forecasts.</p>
             <Link
               href="/events/new"
@@ -175,44 +219,68 @@ export default function DashboardPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#231a15]/10 text-xs uppercase tracking-wider text-[#68584e]">
-                  <th className="py-2.5 pr-4">ID</th>
-                  <th className="py-2.5 pr-4">Event</th>
-                  <th className="py-2.5 pr-4">Date</th>
-                  <th className="py-2.5 pr-4">Guests</th>
-                  <th className="py-2.5 pr-4">Status</th>
-                  <th className="py-2.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#231a15]/8">
-                {recentEvents.map((ev) => (
-                  <tr key={ev.id}>
-                    <td className="py-3 pr-4 font-mono text-xs text-[#68584e]">#{ev.id}</td>
-                    <td className="py-3 pr-4 font-semibold text-[#231a15]">{ev.name}</td>
-                    <td className="py-3 pr-4 text-[#68584e]">{ev.eventDate}</td>
-                    <td className="py-3 pr-4 tabular-nums text-[#68584e]">{ev.expectedGuestCount}</td>
-                    <td className="py-3 pr-4">
-                      <span className="rounded-full bg-[#fdf8f2] px-2.5 py-1 text-xs font-semibold text-[#231a15]">
-                        {ev.status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right">
-                      <Link
-                        href={`/events/${ev.id}`}
-                        style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
-                      >
-                        Manage <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </td>
+          <>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#231a15]/10 text-xs uppercase tracking-wider text-[#68584e]">
+                    <th className="py-2.5 pr-4">ID</th>
+                    <th className="py-2.5 pr-4">Event</th>
+                    <th className="py-2.5 pr-4">Date</th>
+                    <th className="py-2.5 pr-4">Guests</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#231a15]/8">
+                  {events.map((ev) => (
+                    <tr key={ev.id}>
+                      <td className="py-3 pr-4 font-mono text-xs text-[#68584e]">#{ev.id}</td>
+                      <td className="py-3 pr-4 font-semibold text-[#231a15]">{ev.name}</td>
+                      <td className="py-3 pr-4 text-[#68584e]">{ev.eventDate}</td>
+                      <td className="py-3 pr-4 tabular-nums text-[#68584e]">{ev.expectedGuestCount}</td>
+                      <td className="py-3 pr-4">
+                        <span className="rounded-full bg-[#fdf8f2] px-2.5 py-1 text-xs font-semibold text-[#231a15]">
+                          {ev.status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Link
+                          href={`/events/${ev.id}`}
+                          style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
+                          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
+                        >
+                          Manage <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-[#231a15]/10 pt-4">
+              <button
+                type="button"
+                disabled={page <= 0 || eventsLoading}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#231a15]/15 px-3 py-1.5 text-xs font-semibold text-[#231a15] disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" /> Previous
+              </button>
+              <span className="text-xs text-[#68584e]">
+                Page {page + 1} of {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page + 1 >= totalPages || eventsLoading}
+                onClick={() => setPage((p) => p + 1)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#231a15]/15 px-3 py-1.5 text-xs font-semibold text-[#231a15] disabled:opacity-40"
+              >
+                Next <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </>
         )}
       </section>
 

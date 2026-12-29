@@ -31,7 +31,7 @@ export default function DashboardShell({
   actions,
   children,
 }: {
-  title: string
+  title: React.ReactNode
   subtitle?: string
   actions?: React.ReactNode
   children: React.ReactNode
@@ -134,9 +134,7 @@ export default function DashboardShell({
               <div>
                 <dt className="font-medium uppercase tracking-wider text-[#8a796e]">Organization</dt>
                 <dd className="mt-0.5 truncate text-sm font-semibold text-[#231a15]">
-                  {(typeof window !== 'undefined' &&
-                    window.localStorage.getItem(`foodwise_org_name_${user.email.toLowerCase()}`)) ||
-                    `Organization #${user.organizationId}`}
+                  {user.organizationName || `Organization #${user.organizationId}`}
                 </dd>
               </div>
               <div>

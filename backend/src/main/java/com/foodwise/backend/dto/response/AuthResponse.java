@@ -28,5 +28,6 @@ public class AuthResponse {
         private String fullName;
         private String email;
         private Long organizationId;
+        private String organizationName;
     }
 }

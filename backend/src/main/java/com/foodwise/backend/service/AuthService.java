@@ -88,7 +88,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        User user = userRepository.findByEmail(normalizedEmail)
+        User user = userRepository.findWithOrganizationByEmail(normalizedEmail)
                 .orElseThrow(() -> new InvalidCredentialsException(INVALID_CREDENTIALS_MESSAGE));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
@@ -106,6 +106,7 @@ public class AuthService {
                         .fullName(user.getFullName())
                         .email(user.getEmail())
                         .organizationId(user.getOrganization().getId())
+                        .organizationName(user.getOrganization().getOrganizationName())
                         .build())
                 .build();
     }

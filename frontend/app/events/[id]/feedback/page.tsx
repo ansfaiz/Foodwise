@@ -128,8 +128,28 @@ export default function EventFeedbackPage() {
 
   return (
     <DashboardShell
-      title={eventName ? `Post-Event Feedback · ${eventName}` : `Post-Event Feedback · Event #${eventId}`}
-      subtitle="Record actual guest turnout and dish consumption to improve future AI forecasts."
+      title={
+        loading ? (
+          <>
+            Post-Event Feedback ·{' '}
+            <span
+              aria-label="Loading event"
+              className="inline-block h-8 w-44 animate-pulse rounded-xl bg-[#231a15]/10 align-middle"
+            />
+          </>
+        ) : eventName ? (
+          `Post-Event Feedback · ${eventName}`
+        ) : error ? (
+          'Post-Event Feedback · Unable to load event'
+        ) : (
+          'Post-Event Feedback · Event not found'
+        )
+      }
+      subtitle={
+        loading
+          ? 'Loading event feedback…'
+          : 'Record actual guest turnout and dish consumption to improve future AI forecasts.'
+      }
       actions={
         <Link
           href={`/events/${eventId}`}

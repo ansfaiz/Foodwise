@@ -23,3 +23,19 @@
 | HTTPS / reverse proxy | `NOT IMPLEMENTED` | App serves HTTP on `8080`; TLS must terminate at proxy |
 | Dependency vulnerability scan | `NOT VERIFIED` | No automated scan configured in Maven/CI |
 | Resource limits / deployment manifests | `VERIFIED` | `backend/Dockerfile` built & runtime-verified locally against TiDB Cloud Starter; `.github/workflows/backend-cicd.yml` added (secret & deploy pending) |
+
+---
+
+## Frontend / Cloudflare Workers Deployment Readiness
+
+| Area | Status | Notes / Evidence |
+|---|---|---|
+| OpenNext & Wrangler config | `VERIFIED` | `frontend/open-next.config.ts` & `frontend/wrangler.jsonc` (Worker name `foodwise`) validated via `npm run cf:build` & `wrangler deploy --dry-run` (`1086.91 KiB` gzip) |
+| PR CI workflow | `IMPLEMENTED` | `.github/workflows/frontend-cicd.yml` runs `next typegen`, `typecheck`, `lint`, `cf:build`, and artifact checks on PRs to `main` (no deploy) |
+| GitHub Actions secrets | `IMPLEMENTED` | References `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_API_BASE_URL` (values not verified from repo) |
+| Production API URL enforcement | `IMPLEMENTED` | Deploy job requires `https://` and rejects `localhost`/`127.0.0.1` |
+| Package manager consistency | `PARTIALLY IMPLEMENTED` | `frontend/package.json` declares `pnpm@12.3.4` (`pnpm-lock.yaml` stale); CI uses `npm ci` with `frontend/package-lock.json` |
+| Backend CORS origin alignment | `NOT VERIFIED` | Confirm `CORS_ALLOWED_ORIGINS` includes `https://foodwise.<account-subdomain>.workers.dev` |
+| First production deployment | `NOT VERIFIED` | Pending first merge to `main` on Cloudflare Workers |
+| Live prod frontend-backend test | `NOT VERIFIED` | Local browser E2E passed; live Cloudflare deployment verification pending |
+| Custom domain & TLS | `NOT IMPLEMENTED` | Using `workers.dev` for initial deployment; custom domain not yet configured |

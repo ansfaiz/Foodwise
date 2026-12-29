@@ -1,7 +1,7 @@
 # FoodWise — Frontend API Integration Plan
 
-> **Status:** Planning complete — awaiting approval before modifying any application code.  
-> **Scope:** Next.js frontend (`frontend/`) integrating with the Spring Boot backend (`backend/`, deployed on Render).  
+> **ARCHIVED / HISTORICAL:** This pre-implementation plan has been completed and is preserved for lineage only. For current canonical documentation, see [docs/production/FRONTEND_HANDOFF.md](../production/FRONTEND_HANDOFF.md) and [docs/production/API_CONTRACT.md](../production/API_CONTRACT.md).
+> **Original Scope:** Next.js frontend (`frontend/`) integrating with the Spring Boot backend (`backend/`, deployed on Render).  
 > **Backend Base URL:** `NEXT_PUBLIC_API_BASE_URL` (placeholder: `[PASTE YOUR RENDER BACKEND URL HERE]`)  
 > **Note on `ml-service/`:** Intentionally empty; forecasting is handled by the backend via Gemini (`spring-ai` + historical context retrieval from TiDB).
 
