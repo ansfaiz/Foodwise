@@ -128,7 +128,7 @@ export default function EventFeedbackPage() {
 
   return (
     <DashboardShell
-      title={eventName ? `Post-Event Feedback · ${eventName}` : `Post-Event Feedback · Event #${eventId}`}
+      title={eventName ? `Post-Event Feedback · ${eventName}` : 'Post-Event Feedback'}
       subtitle="Record actual guest turnout and dish consumption to improve future AI forecasts."
       actions={
         <Link

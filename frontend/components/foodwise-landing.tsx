@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import FoodWiseEstimator from '@/components/foodwise-estimator'
+import HeroCookingCalendar from '@/components/hero-cooking-calendar'
 
 const problems = [
   {
@@ -197,7 +198,7 @@ export default function FoodWiseLanding() {
 
       <MotionConfig reducedMotion="user">
       <div className="hero-shell">
-        <section className="hero section-wrap" id="home">
+        <section className="hero section-wrap" id="home" style={{ paddingTop: '2.25rem', minHeight: 'auto' }}>
           <motion.div
             className="hero-copy"
             variants={heroCopyVariants}
@@ -258,127 +259,7 @@ export default function FoodWiseLanding() {
           </motion.div>
 
           <div className="hero-visual">
-            <motion.div
-              className="floating-badge"
-              initial={{ opacity: 0, y: -12, scale: 0.9 }}
-              animate={{ opacity: 1, y: [0, -6, 0], scale: 1 }}
-              transition={{
-                opacity: { duration: 0.45, delay: 0.4, ease: heroEase },
-                scale: { duration: 0.45, delay: 0.4, ease: heroEase },
-                y: {
-                  duration: 4,
-                  delay: 0.85,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                },
-              }}
-              whileHover={{ scale: 1.04 }}
-            >
-              <Sparkles aria-hidden="true" />
-              Smart portion forecast
-            </motion.div>
-            <motion.div
-              className="photo-frame"
-              initial={{ opacity: 0, y: 44 }}
-              animate={{ opacity: 1, y: parallaxY }}
-              transition={{ duration: 0.7, delay: 0.1, ease: heroEase }}
-            >
-              <Image
-                src="/foodwise-table.png"
-                alt="A table of carefully prepared Indian dishes for a gathering"
-                fill
-                priority
-                sizes="(max-width: 780px) 100vw, 48vw"
-                className="hero-photo"
-              />
-              <div className="photo-caption">A FULL TABLE, PLANNED WITH CARE</div>
-            </motion.div>
-            <motion.div
-              className="forecast-sheet"
-              initial={{ opacity: 0, x: 90 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8, delay: 0.28, ease: heroEase }}
-              whileHover={{ y: -4 }}
-            >
-              <div className="forecast-header">
-                <div>
-                  <span className="eyebrow-label">SAMPLE FORECAST</span>
-                  <h2>Saturday reception</h2>
-                  <p>
-                    <span>250 guests</span>
-                    <span>7:00 pm service</span>
-                  </p>
-                </div>
-                <motion.span
-                  className="forecast-check"
-                  aria-label="Example forecast"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 18, delay: 0.6 }}
-                >
-                  <Check aria-hidden="true" />
-                </motion.span>
-              </div>
-              <div className="forecast-columns">
-                <span>MENU ITEM</span>
-                <span>STARTING QUANTITY</span>
-              </div>
-              <motion.div
-                className="forecast-line"
-                custom={0}
-                variants={forecastRowVariants}
-                initial="hidden"
-                animate="visible"
-                whileHover={{ x: 4 }}
-              >
-                <span>
-                  <i className="dish-mark mark-one" />
-                  Paneer tikka
-                  <small>Starter · vegetarian</small>
-                </span>
-                <strong>
-                  28 <small>kg</small>
-                </strong>
-              </motion.div>
-              <motion.div
-                className="forecast-line"
-                custom={1}
-                variants={forecastRowVariants}
-                initial="hidden"
-                animate="visible"
-                whileHover={{ x: 4 }}
-              >
-                <span>
-                  <i className="dish-mark mark-two" />
-                  Dal makhani
-                  <small>Main · vegetarian</small>
-                </span>
-                <strong>
-                  42 <small>litres</small>
-                </strong>
-              </motion.div>
-              <motion.div
-                className="forecast-line"
-                custom={2}
-                variants={forecastRowVariants}
-                initial="hidden"
-                animate="visible"
-                whileHover={{ x: 4 }}
-              >
-                <span>
-                  <i className="dish-mark mark-three" />
-                  Jeera rice
-                  <small>Main · grains</small>
-                </span>
-                <strong>
-                  36 <small>kg</small>
-                </strong>
-              </motion.div>
-              <div className="forecast-foot">
-                <Sprout aria-hidden="true" />
-                Illustrative quantities, tuned for the event.
-              </div>
-            </motion.div>
+            <HeroCookingCalendar />
           </div>
         </section>
       </div>
