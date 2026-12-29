@@ -163,7 +163,7 @@ export default function DashboardPage() {
           <div className="relative z-10">
             <p className="text-sm font-semibold tracking-wide text-white/95">Active Dishes</p>
             <p className="mt-1 text-4xl font-extrabold leading-none tabular-nums text-white">
-              {loading ? '—' : (dishCount ?? 0)}
+              {statsLoading ? '—' : (dishCount ?? 0)}
             </p>
           </div>
           <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-white/90 group-hover:text-white">
@@ -200,7 +200,7 @@ export default function DashboardPage() {
           <div className="relative z-10">
             <p className="text-sm font-semibold tracking-wide text-white/95">Historical Records</p>
             <p className="mt-1 text-4xl font-extrabold leading-none tabular-nums text-white">
-              {loading ? '—' : (historyCount ?? 0)}
+              {statsLoading ? '—' : (historyCount ?? 0)}
             </p>
           </div>
           <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-white/90 group-hover:text-white">
@@ -241,7 +241,7 @@ export default function DashboardPage() {
           <div className="relative z-10">
             <p className="text-sm font-semibold tracking-wide text-white/95">Tracked Events</p>
             <p className="mt-1 text-4xl font-extrabold leading-none tabular-nums text-white">
-              {recentEvents.length}
+              {events.length}
             </p>
           </div>
           <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-white/90 group-hover:text-white">
@@ -276,55 +276,17 @@ export default function DashboardPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#231a15]/10 text-xs uppercase tracking-wider text-[#68584e]">
-                  <th className="py-2.5 pr-4">ID</th>
-                  <th className="py-2.5 pr-4">Event</th>
-                  <th className="py-2.5 pr-4">Date</th>
-                  <th className="py-2.5 pr-4">Guests</th>
-                  <th className="py-2.5 pr-4">Status</th>
-                  <th className="py-2.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#231a15]/8">
-                {recentEvents.map((ev) => (
-                  <tr key={ev.id}>
-                    <td className="py-3 pr-4 font-mono text-xs text-[#68584e]">#{ev.id}</td>
-                    <td className="py-3 pr-4 font-semibold text-[#231a15]">{ev.name}</td>
-                    <td className="py-3 pr-4 text-[#68584e]">{ev.eventDate}</td>
-                    <td className="py-3 pr-4 tabular-nums text-[#68584e]">{ev.expectedGuestCount}</td>
-                    <td className="py-3 pr-4">
-                      <span className="rounded-full bg-[#fdf8f2] px-2.5 py-1 text-xs font-semibold text-[#231a15]">
-                        {ev.status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right">
-                      <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                        {(ev.status === 'PREDICTED' || ev.status === 'COMPLETED') && (
-                          <Link
-                            href={`/events/${ev.id}/predictions/result`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#2d5a3f]/30 bg-[#eef7f0] px-3 py-1.5 text-xs font-semibold text-[#2d5a3f] transition hover:bg-[#ddf0e2]"
-                          >
-                            View Result
-                          </Link>
-                        )}
-                        <Link
-                          href={`/events/${ev.id}/feedback`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#231a15]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#231a15] transition hover:bg-[#fdf8f2]"
-                        >
-                          Feedback
-                        </Link>
-                        <Link
-                          href={`/events/${ev.id}`}
-                          style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
-                        >
-                          Manage <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </td>
+          <>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#231a15]/10 text-xs uppercase tracking-wider text-[#68584e]">
+                    <th className="py-2.5 pr-4">ID</th>
+                    <th className="py-2.5 pr-4">Event</th>
+                    <th className="py-2.5 pr-4">Date</th>
+                    <th className="py-2.5 pr-4">Guests</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#231a15]/8">
@@ -340,13 +302,29 @@ export default function DashboardPage() {
                         </span>
                       </td>
                       <td className="py-3 text-right">
-                        <Link
-                          href={`/events/${ev.id}`}
-                          style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
-                        >
-                          Manage <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {(ev.status === 'PREDICTED' || ev.status === 'COMPLETED') && (
+                            <Link
+                              href={`/events/${ev.id}/predictions/result`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#2d5a3f]/30 bg-[#eef7f0] px-3 py-1.5 text-xs font-semibold text-[#2d5a3f] transition hover:bg-[#ddf0e2]"
+                            >
+                              View Result
+                            </Link>
+                          )}
+                          <Link
+                            href={`/events/${ev.id}/feedback`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#231a15]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#231a15] transition hover:bg-[#fdf8f2]"
+                          >
+                            Feedback
+                          </Link>
+                          <Link
+                            href={`/events/${ev.id}`}
+                            style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
+                            className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
+                          >
+                            Manage <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}
