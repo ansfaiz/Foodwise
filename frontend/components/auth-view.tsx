@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -23,17 +24,19 @@ import {
   User,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-context'
+import { loginAccount, registerAccount } from '@/lib/api/auth'
+import { ApiClientError } from '@/lib/api/client'
+import type { OrganizationType } from '@/lib/types/api'
 
 type AuthMode = 'login' | 'register'
 
-const ORGANIZATION_TYPES = [
+const ORGANIZATION_TYPES: ReadonlyArray<{ value: OrganizationType; label: string }> = [
   { value: 'RESTAURANT', label: 'Restaurant' },
   { value: 'CATERING', label: 'Catering' },
   { value: 'BANQUET_HALL', label: 'Banquet Hall' },
   { value: 'EVENT_ORGANIZER', label: 'Event Organizer' },
-  { value: 'Hotel', label: 'Hotel' },
   { value: 'OTHER', label: 'Other' },
-] as const
+]
 
 const COUNTRIES = [
   { code: 'IN', label: 'India (IN)' },
@@ -80,8 +83,15 @@ const INITIAL_REGISTER_STATE: RegisterFormState = {
 }
 
 export default function AuthView({ initialMode = 'login' }: { initialMode?: AuthMode }) {
-  const { user, accessToken, expiresIn, isAuthenticated, setSession, signOut } = useAuth()
+  const router = useRouter()
+  const { user, isAuthenticated, isHydrated, setSession } = useAuth()
   const [mode, setMode] = useState<AuthMode>(initialMode)
+
+  useEffect(() => {
+    if (isHydrated && isAuthenticated) {
+      router.replace('/dashboard')
+    }
+  }, [isHydrated, isAuthenticated, router])
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('')
@@ -212,7 +222,7 @@ export default function AuthView({ initialMode = 'login' }: { initialMode?: Auth
       password,
       organization: {
         organizationName,
-        organizationType: reg.organizationType,
+        organizationType: reg.organizationType as OrganizationType,
         addressLine,
         city,
         state: state || undefined,
@@ -222,45 +232,27 @@ export default function AuthView({ initialMode = 'login' }: { initialMode?: Auth
     }
 
     try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-
-      if (response.status === 201) {
-        setReg(INITIAL_REGISTER_STATE)
-        setLoginEmail(email)
-        setLoginPassword('')
-        setRegSuccessBanner('Account created successfully! Please sign in with your credentials.')
-        setMode('login')
-        return
+      await registerAccount(payload)
+      try {
+        window.localStorage.setItem(`foodwise_org_name_${email}`, organizationName)
+      } catch {
+        // Ignore storage errors
       }
-
-      const data = await response.json().catch(() => null)
-
-      if (response.status === 400 && data) {
-        const mapped: Record<string, string> = {}
-        const rawErrors = data.errors ?? data.fieldErrors ?? data.details
-        if (rawErrors && typeof rawErrors === 'object' && !Array.isArray(rawErrors)) {
-          for (const [key, value] of Object.entries(rawErrors)) {
-            if (typeof value === 'string') mapped[key] = value
-            else if (Array.isArray(value) && typeof value[0] === 'string') mapped[key] = value[0]
-          }
+      setReg(INITIAL_REGISTER_STATE)
+      setLoginEmail(email)
+      setLoginPassword('')
+      setRegSuccessBanner('Account created successfully! Please sign in with your credentials.')
+      setMode('login')
+      return
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 400 && Object.keys(err.fieldErrors).length > 0) {
+          setRegErrors(err.fieldErrors)
         }
-        setRegErrors(mapped)
-        setRegBannerError(data.message || 'Please review the highlighted fields and try again.')
-        return
+        setRegBannerError(err.message)
+      } else {
+        setRegBannerError('Unable to create your account right now. Please try again.')
       }
-
-      if (response.status === 409) {
-        setRegBannerError(data?.message || 'An account with this email already exists.')
-        return
-      }
-
-      setRegBannerError(data?.message || 'Unable to create your account right now. Please try again.')
-    } catch {
-      setRegBannerError('Unable to reach the authentication server (/api/auth/register). Please ensure the backend API is running.')
     } finally {
       setRegLoading(false)
     }
@@ -292,37 +284,26 @@ export default function AuthView({ initialMode = 'login' }: { initialMode?: Auth
     setLoginLoading(true)
 
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-
-      if (response.status === 401) {
-        setLoginError('Invalid email or password')
-        return
-      }
-
-      const data = await response.json().catch(() => null)
-
-      if (!response.ok || !data?.accessToken || !data?.user) {
-        setLoginError('Invalid email or password')
-        return
-      }
+      const authData = await loginAccount({ email, password })
 
       setSession({
-        accessToken: data.accessToken,
-        expiresIn: typeof data.expiresIn === 'number' ? data.expiresIn : 3600,
+        accessToken: authData.accessToken,
+        expiresIn: typeof authData.expiresIn === 'number' ? authData.expiresIn : 3600,
         user: {
-          id: data.user.id,
-          fullName: data.user.fullName,
-          email: data.user.email,
-          organizationId: data.user.organizationId,
+          id: authData.user.id,
+          fullName: authData.user.fullName,
+          email: authData.user.email,
+          organizationId: authData.user.organizationId,
         },
       })
       setLoginPassword('')
-    } catch {
-      setLoginError('Unable to reach the authentication server (/api/auth/login). Please ensure the backend API is running.')
+      router.push('/dashboard')
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setLoginError(err.message)
+      } else {
+        setLoginError('Unable to reach the authentication server. Please try again.')
+      }
     } finally {
       setLoginLoading(false)
     }
@@ -415,61 +396,10 @@ export default function AuthView({ initialMode = 'login' }: { initialMode?: Auth
       {/* Right Clean Minimalist Panel (Inspired by Screenshot Layout) */}
       <main className="flex items-center justify-center px-5 py-12 sm:px-10 lg:px-14">
         <div className="w-full max-w-[460px]">
-          {isAuthenticated && user ? (
-            <div className="space-y-6 rounded-2xl border border-[#3f6b4b]/25 bg-white p-6 shadow-sm">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-[#2d5a3f]" />
-                <div className="min-w-0 flex-1">
-                  <h2
-                    className="text-3xl font-semibold text-[#231a15]"
-                    style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
-                  >
-                    Welcome back, {user.fullName}
-                  </h2>
-                  <p className="mt-1 text-sm font-medium text-[#2d5a3f]">
-                    Authenticated via in-memory Bearer JWT session
-                  </p>
-                  <dl className="mt-4 grid gap-2.5 rounded-xl bg-[#fdf8f2] p-3.5 text-xs text-[#4e4038] sm:grid-cols-2">
-                    <div>
-                      <dt className="text-[#68584e]">Email</dt>
-                      <dd className="truncate font-semibold text-[#231a15]">{user.email}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[#68584e]">Organization ID</dt>
-                      <dd className="truncate font-mono font-semibold text-[#231a15]">{user.organizationId}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[#68584e]">User ID</dt>
-                      <dd className="truncate font-mono font-semibold text-[#231a15]">{user.id}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[#68584e]">Expires In</dt>
-                      <dd className="font-semibold text-[#231a15]">{expiresIn ?? 3600}s</dd>
-                    </div>
-                  </dl>
-                  {accessToken && (
-                    <p className="mt-3 text-[11px] text-[#68584e]">
-                      Token stored strictly in React state (never localStorage).
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/#estimator"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#c84b31] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#a63a24]"
-                >
-                  Open Event Estimator <ArrowRight className="h-4 w-4" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#231a15]/15 bg-white px-5 py-3 text-sm font-semibold text-[#231a15] transition hover:bg-[#f6ece0]"
-                >
-                  <LogOut className="h-4 w-4" /> Sign Out
-                </button>
-              </div>
+          {isHydrated && isAuthenticated && user ? (
+            <div className="flex items-center justify-center rounded-2xl border border-[#231a15]/10 bg-white px-6 py-10 shadow-sm">
+              <Loader2 className="mr-3 h-5 w-5 animate-spin text-[#c84b31]" />
+              <span className="text-sm font-medium text-[#68584e]">Redirecting to your dashboard…</span>
             </div>
           ) : mode === 'login' ? (
             /* VIEW 2: LOGIN FORM (Clean Screenshot Layout) */

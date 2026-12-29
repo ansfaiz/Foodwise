@@ -173,6 +173,7 @@ export default function FoodWiseLanding() {
           <a href="#how-it-works" onClick={closeMenu}>How it works</a>
           <a href="#features" onClick={closeMenu}>Why FoodWise</a>
           <a href="#who-its-for" onClick={closeMenu}>Who it&apos;s for</a>
+          <a href="/dashboard" onClick={closeMenu}>Dashboard</a>
         </nav>
         <div className="nav-actions">
           <a className="nav-text-link" href="#estimator">
