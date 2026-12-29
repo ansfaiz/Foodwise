@@ -36,3 +36,9 @@ Thumbs.db
 
 # IDE
 .vscode/
+
+# Code Knowledge Graphs (Graphify & Codebase Memory MCP)
+graphify-out/
+.graphify_*
+.codebase-memory/
+
