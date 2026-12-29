@@ -16,7 +16,7 @@ backend/src/main/java/com/foodwise/backend/
 │   ├── tenant/  AuthenticatedTenant, TenantContextService
 │   ├── time/    ClockConfig
 │   └── util/    UnitConversionUtil
-├── config/      SecurityConfig, JwtAuthenticationFilter
+├── config/      SecurityConfig, JwtAuthenticationFilter, RateLimitFilter
 ├── controller/  AuthController
 ├── dish/        Dish, DishCategory, FoodType, CanonicalUnit, DishController, DishService, DishRepository, dto/
 ├── dto/         request/ (RegisterRequest, LoginRequest), response/ (ApiResponse, AuthResponse, RegisterResponse)
@@ -43,8 +43,8 @@ backend/src/main/java/com/foodwise/backend/
 
 ```mermaid
 flowchart LR
-    Client["Client / Frontend"]
-    Sec["SecurityConfig + JwtAuthenticationFilter"]
+    Client["Next.js 16 Frontend (Cloudflare Workers)"]
+    Sec["SecurityConfig + JwtAuthenticationFilter + RateLimitFilter"]
     Ctrl["REST Controllers (6)"]
     Svc["Services / Facade"]
     Repo["Spring Data JPA Repositories (8)"]
@@ -124,3 +124,4 @@ sequenceDiagram
 |---|---|---|
 | TiDB Cloud Starter (PG-compatible) | Primary relational database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` |
 | Google Gemini API | Demand prediction generation | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS` |
+| Cloudflare Workers (OpenNext) | Frontend hosting & runtime | `frontend/wrangler.jsonc`, `frontend/open-next.config.ts`, `NEXT_PUBLIC_API_BASE_URL` |

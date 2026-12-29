@@ -8,6 +8,7 @@ These documents are preserved for historical context and design lineage. For cur
 | `FOODWISE_CORE_MODULE_ARCHITECTURE_v1.3.2.md` | Pre-consolidation architecture spec | [SYSTEM_ARCHITECTURE.md](../production/SYSTEM_ARCHITECTURE.md), [ENTITY.md](../production/ENTITY.md), [API_CONTRACT.md](../production/API_CONTRACT.md) |
 | `FOODWISE_BACKEND_IMPLEMENTATION_PLAN.md` | Completed implementation plan (37/37 tasks done) | [FOODWISE_BACKEND_IMPLEMENTATION_REPORT.md](../FOODWISE_BACKEND_IMPLEMENTATION_REPORT.md) |
 | `AUTHENTICATION_API_CONTRACT.md` | Auth-only contract consolidated into unified contract | [API_CONTRACT.md](../production/API_CONTRACT.md) |
+| `API_INTEGRATION_PLAN.md` | Completed pre-implementation frontend integration plan | [FRONTEND_HANDOFF.md](../production/FRONTEND_HANDOFF.md), [API_CONTRACT.md](../production/API_CONTRACT.md) |
 
 ## Preserved Active Evidence (in `docs/`)
 

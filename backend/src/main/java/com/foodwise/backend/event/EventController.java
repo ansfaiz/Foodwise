@@ -3,6 +3,7 @@ package com.foodwise.backend.event;
 import com.foodwise.backend.event.dto.AddEventDishesRequest;
 import com.foodwise.backend.event.dto.AddEventDishesResponse;
 import com.foodwise.backend.event.dto.EventDetailResponse;
+import com.foodwise.backend.event.dto.EventPageResponse;
 import com.foodwise.backend.event.dto.EventUpsertRequest;
 import com.foodwise.backend.event.dto.RemoveEventDishResponse;
 import jakarta.validation.Valid;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -24,6 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class EventController {
 
     private final EventService eventService;
+
+    @GetMapping
+    public ResponseEntity<EventPageResponse> listEvents(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(eventService.listEvents(page, size));
+    }
 
     @PostMapping
     public ResponseEntity<EventDetailResponse> createEvent(@Valid @RequestBody EventUpsertRequest request) {

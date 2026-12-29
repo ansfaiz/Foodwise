@@ -3,9 +3,31 @@ import type {
   AddEventDishesRequest,
   AddEventDishesResponse,
   EventDetailResponse,
+  EventPageResponse,
   EventUpsertRequest,
   RemoveEventDishResponse,
 } from '@/lib/types/api'
+
+export interface EventListQueryParams {
+  page?: number
+  size?: number
+}
+
+export async function listEvents(
+  token: string,
+  params: EventListQueryParams = {},
+  onUnauthorized?: () => void,
+): Promise<EventPageResponse> {
+  const search = new URLSearchParams()
+  search.set('page', String(params.page ?? 0))
+  search.set('size', String(params.size ?? 20))
+
+  return apiRequest<EventPageResponse>(`/api/events?${search.toString()}`, {
+    method: 'GET',
+    token,
+    onUnauthorized,
+  })
+}
 
 export async function createEvent(
   token: string,

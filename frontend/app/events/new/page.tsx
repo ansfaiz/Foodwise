@@ -15,7 +15,6 @@ import DashboardShell from '@/components/dashboard/dashboard-shell'
 import { useAuth } from '@/components/auth-context'
 import { createEvent } from '@/lib/api/events'
 import { ApiClientError } from '@/lib/api/client'
-import { saveTrackedEvent } from '@/lib/event-store'
 import type { EventType, MealType, ServingStyle } from '@/lib/types/api'
 
 const EVENT_TYPES: EventType[] = [
@@ -40,7 +39,7 @@ const formatEnum = (value: string) =>
 
 export default function NewEventPage() {
   const router = useRouter()
-  const { accessToken, user, signOut } = useAuth()
+  const { accessToken, signOut } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -62,7 +61,7 @@ export default function NewEventPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!accessToken || !user) return
+    if (!accessToken) return
     setError(null)
     setSubmitting(true)
     try {
@@ -88,13 +87,6 @@ export default function NewEventPage() {
         },
         signOut,
       )
-      saveTrackedEvent(user.organizationId, {
-        id: created.id,
-        name: created.name,
-        eventDate: created.eventDate,
-        expectedGuestCount: created.expectedGuestCount,
-        status: created.status,
-      })
       router.push(`/events/${created.id}`)
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to create event.')

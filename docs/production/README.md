@@ -50,7 +50,7 @@ Verified live against TiDB Cloud Starter (PostgreSQL-compatible) and the real Go
 |---|---|
 | [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) | Implemented modular monolith architecture, component responsibilities, data & AI flows |
 | [ENTITY.md](ENTITY.md) | Complete JPA entity reference, SQL DDL mapping, 13 enums, Mermaid ER diagram, business rules |
-| [API_CONTRACT.md](API_CONTRACT.md) | Complete REST API contract for all 16 implemented endpoints, DTO schemas, error envelopes |
+| [API_CONTRACT.md](API_CONTRACT.md) | Complete REST API contract for all 17 implemented business endpoints (+ 2 Actuator endpoints), DTO schemas, error envelopes |
 | [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md) | Practical integration guide, execution order, error handling, and checklist for frontend engineers |
 | [DATABASE.md](DATABASE.md) | TiDB Cloud Starter compatibility, schema, constraints, trigger, and initialization guide |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Build, runtime, environment variables, profiles, and startup procedures |
@@ -73,8 +73,6 @@ Verified live against TiDB Cloud Starter (PostgreSQL-compatible) and the real Go
 
 - **No OpenAPI / Swagger spec:** `springdoc-openapi` is not included in `backend/pom.xml`; [API_CONTRACT.md](API_CONTRACT.md) is the authoritative contract.
 - **No refresh token, logout, or user/org management endpoints:** Only `/api/auth/register` and `/api/auth/login` exist for authentication.
-- **No Spring Boot Actuator:** `/actuator/health` is not configured in `pom.xml` or `application.properties`.
-- **No CORS configuration:** `SecurityConfig` does not currently configure a `CorsConfigurationSource`.
-- **No rate limiting:** Not implemented in the backend.
+- **Actuator, CORS, and Rate Limiting:** Spring Boot Actuator (`/actuator/health`, `/actuator/info` with `show-details=never`), environment-configurable CORS (`CORS_ALLOWED_ORIGINS`), and single-instance in-memory rate limiting (`RateLimitFilter`) are **implemented**. Rate limiting is not distributed across multiple replicas.
 - **No Flyway / Liquibase:** Schema is managed via versioned SQL DDL ([v1.3.2_core_module.sql](../../backend/src/main/resources/db/schema/v1.3.2_core_module.sql)) with Hibernate `ddl-auto=validate`.
-- **Frontend & Python ML service:** The `frontend/` and `ml-service/` directories are currently empty in this repository; only the Spring Boot backend is implemented.
+- **Frontend & Python ML service:** The Next.js `16.4.6` frontend in `frontend/` is implemented and integrated with the backend (Cloudflare Workers config validated locally; production deploy pending). The `ml-service/` directory remains reserved for the planned Python ML service.
