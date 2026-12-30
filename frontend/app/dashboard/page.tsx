@@ -133,64 +133,121 @@ export default function DashboardPage() {
       )}
 
       {/* KPI Summary Cards */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div
+      <section className="grid gap-5 sm:grid-cols-3">
+        {/* Active Dishes */}
+        <Link
+          href="/dishes"
           style={{
-            background: 'linear-gradient(135deg, #fff5f2 0%, #fde5dc 100%)',
-            borderColor: '#f0c4b6',
-            borderLeftColor: '#c84b31',
+            background: 'linear-gradient(135deg, #ffa79c 0%, #ea6352 100%)',
+            color: '#ffffff',
           }}
-          className="rounded-2xl border border-l-4 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:saturate-150 hover:shadow-md"
+          className="group relative flex min-h-[158px] flex-col justify-between overflow-hidden rounded-3xl p-6 shadow-[0_14px_30px_rgba(234,99,82,0.22)] transition-all duration-300 hover:-translate-y-1 hover:brightness-105 hover:shadow-[0_18px_36px_rgba(234,99,82,0.3)]"
         >
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7c4d42]">
-            <span>Active Dishes</span>
-            <UtensilsCrossed className="h-5 w-5 text-[#c84b31]" />
-          </div>
-          <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">
-            {statsLoading ? '—' : (dishCount ?? 0)}
-          </p>
-          <Link href="/dishes" style={{ color: '#c84b31' }} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold hover:underline">
-            Manage catalog <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+          {/* Concentric rings */}
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -right-12 h-44 w-44 rounded-full bg-white/15" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-22 h-64 w-64 rounded-full bg-white/10" />
 
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #f2faf5 0%, #dcf0e4 100%)',
-            borderColor: '#b7dac5',
-            borderLeftColor: '#2d5a3f',
-          }}
-          className="rounded-2xl border border-l-4 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:saturate-150 hover:shadow-md"
-        >
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#3f644d]">
-            <span>Historical Records</span>
-            <History className="h-5 w-5 text-[#2d5a3f]" />
-          </div>
-          <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">
-            {statsLoading ? '—' : (historyCount ?? 0)}
-          </p>
-          <Link href="/history" style={{ color: '#2d5a3f' }} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold hover:underline">
-            View records <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+          {/* Custom 3D-style cloche SVG */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 80 80"
+            className="pointer-events-none absolute bottom-3 right-4 h-20 w-20 drop-shadow-[0_8px_12px_rgba(120,25,15,0.22)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
+          >
+            <circle cx="40" cy="21" r="5" fill="#FFE082" />
+            <path d="M16 48C16 33.6 26.7 23 40 23C53.3 23 64 33.6 64 48H16Z" fill="#FFF8F5" />
+            <path d="M24 44C25.5 34.5 31.5 29 38.5 28.5" stroke="#FFCDD2" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+            <rect x="11" y="48" width="58" height="7" rx="3.5" fill="#FDE2DC" />
+            <rect x="20" y="57" width="40" height="4.5" rx="2.25" fill="#FFE082" />
+          </svg>
 
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #fffaf0 0%, #f9ebd0 100%)',
-            borderColor: '#ebd09b',
-            borderLeftColor: '#c98a22',
-          }}
-          className="rounded-2xl border border-l-4 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:saturate-150 hover:shadow-md"
-        >
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7a5d29]">
-            <span>Total Events</span>
-            <Sparkles className="h-5 w-5 text-[#c98a22]" />
+          <div className="relative z-10">
+            <p className="text-sm font-semibold tracking-wide text-white/95">Active Dishes</p>
+            <p className="mt-1 text-4xl font-extrabold leading-none tabular-nums text-white">
+              {statsLoading ? '—' : (dishCount ?? 0)}
+            </p>
           </div>
-          <p className="mt-3 text-4xl font-bold text-[#231a15] tabular-nums">
-            {eventsLoading && !eventsPage ? '—' : (eventsPage?.totalElements ?? 0)}
-          </p>
-          <p className="mt-2 text-xs font-medium text-[#7a5d29]">Organization events</p>
-        </div>
+          <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-white/90 group-hover:text-white">
+            Manage catalog <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+
+        {/* Historical Records */}
+        <Link
+          href="/history"
+          style={{
+            background: 'linear-gradient(135deg, #86e3a4 0%, #3ca668 100%)',
+            color: '#ffffff',
+          }}
+          className="group relative flex min-h-[158px] flex-col justify-between overflow-hidden rounded-3xl p-6 shadow-[0_14px_30px_rgba(60,166,104,0.22)] transition-all duration-300 hover:-translate-y-1 hover:brightness-105 hover:shadow-[0_18px_36px_rgba(60,166,104,0.3)]"
+        >
+          {/* Concentric rings */}
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -right-12 h-44 w-44 rounded-full bg-white/15" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-22 h-64 w-64 rounded-full bg-white/10" />
+
+          {/* Custom 3D-style chart clipboard SVG */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 80 80"
+            className="pointer-events-none absolute bottom-3 right-4 h-20 w-20 drop-shadow-[0_8px_12px_rgba(18,82,45,0.22)] transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105"
+          >
+            <rect x="18" y="16" width="44" height="50" rx="10" fill="#F4FFF7" transform="rotate(-6 40 41)" />
+            <rect x="30" y="11" width="20" height="8" rx="4" fill="#FFE082" transform="rotate(-6 40 15)" />
+            <rect x="27" y="42" width="6" height="14" rx="3" fill="#48B878" transform="rotate(-6 30 49)" />
+            <rect x="37" y="34" width="6" height="22" rx="3" fill="#2D8A55" transform="rotate(-6 40 45)" />
+            <rect x="47" y="28" width="6" height="28" rx="3" fill="#F5A623" transform="rotate(-6 50 42)" />
+          </svg>
+
+          <div className="relative z-10">
+            <p className="text-sm font-semibold tracking-wide text-white/95">Historical Records</p>
+            <p className="mt-1 text-4xl font-extrabold leading-none tabular-nums text-white">
+              {statsLoading ? '—' : (historyCount ?? 0)}
+            </p>
+          </div>
+          <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-white/90 group-hover:text-white">
+            View records <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+
+        {/* Tracked Events */}
+        <Link
+          href="/events/new"
+          style={{
+            background: 'linear-gradient(135deg, #98c7ff 0%, #558df0 100%)',
+            color: '#ffffff',
+          }}
+          className="group relative flex min-h-[158px] flex-col justify-between overflow-hidden rounded-3xl p-6 shadow-[0_14px_30px_rgba(85,141,240,0.22)] transition-all duration-300 hover:-translate-y-1 hover:brightness-105 hover:shadow-[0_18px_36px_rgba(85,141,240,0.3)]"
+        >
+          {/* Concentric rings */}
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -right-12 h-44 w-44 rounded-full bg-white/15" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-22 h-64 w-64 rounded-full bg-white/10" />
+
+          {/* Custom 3D-style calendar SVG */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 80 80"
+            className="pointer-events-none absolute bottom-3 right-4 h-20 w-20 drop-shadow-[0_8px_12px_rgba(24,58,125,0.24)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
+          >
+            <g transform="rotate(8 40 42)">
+              <rect x="16" y="20" width="48" height="44" rx="10" fill="#F5F9FF" />
+              <path d="M16 30C16 24.5 20.5 20 26 20H54C59.5 20 64 24.5 64 30V35H16V30Z" fill="#FF7B72" />
+              <rect x="27" y="13" width="6" height="12" rx="3" fill="#4A5568" />
+              <rect x="47" y="13" width="6" height="12" rx="3" fill="#4A5568" />
+              <rect x="25" y="42" width="12" height="6" rx="3" fill="#8DB8FF" />
+              <rect x="42" y="42" width="13" height="6" rx="3" fill="#C9DEFF" />
+              <rect x="25" y="52" width="20" height="5" rx="2.5" fill="#C9DEFF" />
+            </g>
+          </svg>
+
+          <div className="relative z-10">
+            <p className="text-sm font-semibold tracking-wide text-white/95">Tracked Events</p>
+            <p className="mt-1 text-4xl font-extrabold leading-none tabular-nums text-white">
+              {events.length}
+            </p>
+          </div>
+          <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-white/90 group-hover:text-white">
+            Create event <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
       </section>
 
       {/* Recent Events */}
@@ -245,13 +302,29 @@ export default function DashboardPage() {
                         </span>
                       </td>
                       <td className="py-3 text-right">
-                        <Link
-                          href={`/events/${ev.id}`}
-                          style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
-                        >
-                          Manage <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {(ev.status === 'PREDICTED' || ev.status === 'COMPLETED') && (
+                            <Link
+                              href={`/events/${ev.id}/predictions/result`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#2d5a3f]/30 bg-[#eef7f0] px-3 py-1.5 text-xs font-semibold text-[#2d5a3f] transition hover:bg-[#ddf0e2]"
+                            >
+                              View Result
+                            </Link>
+                          )}
+                          <Link
+                            href={`/events/${ev.id}/feedback`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#231a15]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#231a15] transition hover:bg-[#fdf8f2]"
+                          >
+                            Feedback
+                          </Link>
+                          <Link
+                            href={`/events/${ev.id}`}
+                            style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
+                            className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
+                          >
+                            Manage <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}

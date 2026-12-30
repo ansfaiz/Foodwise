@@ -123,27 +123,8 @@ export default function EventDetailPage() {
 
   return (
     <DashboardShell
-      title={
-        loading ? (
-          <span
-            aria-label="Loading event"
-            className="inline-block h-9 w-56 animate-pulse rounded-xl bg-[#231a15]/10 align-middle"
-          />
-        ) : event ? (
-          event.name
-        ) : error ? (
-          'Unable to load event'
-        ) : (
-          'Event not found'
-        )
-      }
-      subtitle={
-        loading
-          ? 'Loading event details…'
-          : event
-            ? `${event.eventDate} · ${event.expectedGuestCount} expected guests · ${event.status}`
-            : 'Manage event details, dishes, forecasts, and feedback.'
-      }
+      title={event ? event.name : loading ? 'Loading Event…' : 'Event Details'}
+      subtitle={event ? `${event.eventDate} · ${event.expectedGuestCount} expected guests · ${event.status}` : 'Manage event details, dishes, forecasts, and feedback.'}
       actions={
         event && (
           <>
@@ -152,7 +133,7 @@ export default function EventDetailPage() {
               style={{ color: '#ffffff', backgroundColor: '#c84b31' }}
               className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold hover:opacity-92"
             >
-              <Sparkles className="h-4 w-4" /> AI Forecast
+              <Sparkles className="h-4 w-4" /> Review Before Forecast
             </Link>
             <Link
               href={`/events/${eventId}/feedback`}
@@ -299,7 +280,7 @@ export default function EventDetailPage() {
             )}
 
             <div className="mt-7 flex justify-center border-t border-[#231a15]/10 pt-6">
-              <SwipeForecastButton href={`/events/${eventId}/predictions`} />
+              <SwipeForecastButton href={`/events/${eventId}/predictions`} label="Review Before Forecast" />
             </div>
           </section>
         </div>
