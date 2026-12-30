@@ -28,7 +28,7 @@ export default function EventDetailPage() {
 
   const [event, setEvent] = useState<EventDetailResponse | null>(null)
   const [catalog, setCatalog] = useState<DishResponse[]>([])
-  const [selectedDishId, setSelectedDishId] = useState('')
+  const [selectedDishIds, setSelectedDishIds] = useState<number[]>([])
   const [plannedQty, setPlannedQty] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -57,32 +57,54 @@ export default function EventDetailPage() {
     loadData()
   }, [loadData])
 
-  const handleAddDish = async (e: FormEvent) => {
+  const toggleDishSelection = (dishId: number) => {
+    setSelectedDishIds((prev) =>
+      prev.includes(dishId) ? prev.filter((id) => id !== dishId) : [...prev, dishId],
+    )
+  }
+
+  const handleAddDishes = async (e: FormEvent) => {
     e.preventDefault()
-    if (!accessToken || !selectedDishId) return
+    if (!accessToken || selectedDishIds.length === 0) return
     setBusy(true)
     setError(null)
     setSuccess(null)
     try {
-      await addEventDishes(
+      const qty = plannedQty ? Number(plannedQty) : undefined
+      const response = await addEventDishes(
         accessToken,
         eventId,
         {
-          dishes: [
-            {
-              dishId: Number(selectedDishId),
-              plannedPortionQty: plannedQty ? Number(plannedQty) : undefined,
-            },
-          ],
+          dishes: selectedDishIds.map((dishId) => ({
+            dishId,
+            plannedPortionQty: qty,
+          })),
         },
         signOut,
       )
-      setSelectedDishId('')
+      setEvent((prev) => {
+        if (!prev) return prev
+        const newItems = response.added.map((a) => ({
+          eventDishId: a.eventDishId,
+          dishId: a.dishId,
+          dishName: dishNameById.get(a.dishId),
+          unit: a.unit,
+          plannedPortionQty: qty ?? null,
+          servingStatus: a.servingStatus,
+          unplanned: a.unplanned,
+          addedAfterPrediction: a.addedAfterPrediction,
+        }))
+        return {
+          ...prev,
+          mainCourseDishes: [...prev.mainCourseDishes, ...newItems],
+        }
+      })
+      const count = response.added.length
+      setSelectedDishIds([])
       setPlannedQty('')
-      setSuccess('Dish attached to event.')
-      await loadData()
+      setSuccess(`Attached ${count} ${count === 1 ? 'dish' : 'dishes'} to event.`)
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Failed to attach dish.')
+      setError(err instanceof ApiClientError ? err.message : 'Failed to attach dishes.')
     } finally {
       setBusy(false)
     }
@@ -95,8 +117,15 @@ export default function EventDetailPage() {
     setSuccess(null)
     try {
       await removeEventDish(accessToken, eventId, eventDishId, signOut)
+      setEvent((prev) =>
+        prev
+          ? {
+              ...prev,
+              mainCourseDishes: prev.mainCourseDishes.filter((d) => d.eventDishId !== eventDishId),
+            }
+          : prev,
+      )
       setSuccess('Dish removed from event.')
-      await loadData()
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Failed to remove dish.')
     } finally {
@@ -208,37 +237,84 @@ export default function EventDetailPage() {
                 </Link>
               </p>
             )}
-            <form onSubmit={handleAddDish} className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <select
-                required
-                value={selectedDishId}
-                onChange={(e) => setSelectedDishId(e.target.value)}
-                className="flex-1 rounded-xl border border-[#231a15]/15 bg-white px-3.5 py-2.5 text-sm focus:border-[#c84b31] focus:outline-none"
-              >
-                <option value="">Select a dish from catalog…</option>
-                {catalog.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.defaultUnit})
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={plannedQty}
-                onChange={(e) => setPlannedQty(e.target.value)}
-                placeholder="Planned portion (opt)"
-                className="w-full rounded-xl border border-[#231a15]/15 px-3.5 py-2.5 text-sm sm:w-48 focus:border-[#c84b31] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={busy || !selectedDishId}
-                style={{ color: '#ffffff', backgroundColor: '#000000ff' }}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Plus className="h-4 w-4" /> Attach
-              </button>
+            <form onSubmit={handleAddDishes} className="mt-4 space-y-3">
+              {catalog.length > 0 && (() => {
+                const attachedIds = new Set(event.mainCourseDishes.map((d) => d.dishId))
+                const available = catalog.filter((d) => !attachedIds.has(d.id))
+                return available.length === 0 ? (
+                  <p className="rounded-xl bg-[#eef7f0] px-3.5 py-2.5 text-xs font-medium text-[#2d5a3f]">
+                    All active catalog dishes are already attached to this event.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#68584e]">
+                        Select one or more dishes ({selectedDishIds.length} selected)
+                      </span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDishIds(available.map((d) => d.id))}
+                          className="cursor-pointer font-semibold text-[#c84b31] hover:underline"
+                        >
+                          Select all
+                        </button>
+                        {selectedDishIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDishIds([])}
+                            className="cursor-pointer font-semibold text-[#68584e] hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {available.map((d) => {
+                        const checked = selectedDishIds.includes(d.id)
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() => toggleDishSelection(d.id)}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                              checked
+                                ? 'border-[#c84b31] bg-[#fdf0ed] text-[#c84b31] shadow-xs'
+                                : 'border-[#231a15]/15 bg-white text-[#231a15] hover:bg-[#fdf8f2]'
+                            }`}
+                          >
+                            <span>{checked ? '✓' : '+'}</span>
+                            <span>{d.name}</span>
+                            <span className="font-mono text-[10px] opacity-70">{d.defaultUnit}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={plannedQty}
+                  onChange={(e) => setPlannedQty(e.target.value)}
+                  placeholder="Planned portion (optional, applies to selected)"
+                  className="flex-1 rounded-xl border border-[#231a15]/15 px-3.5 py-2.5 text-sm focus:border-[#c84b31] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || selectedDishIds.length === 0}
+                  style={{ color: '#ffffff', backgroundColor: '#231a15' }}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4" />
+                  {selectedDishIds.length > 1 ? `Attach ${selectedDishIds.length} Dishes` : 'Attach'}
+                </button>
+              </div>
             </form>
 
             {event.mainCourseDishes.length === 0 ? (

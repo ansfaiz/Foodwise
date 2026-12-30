@@ -100,33 +100,13 @@ const heroItemVariants = {
   },
 }
 
-const forecastRowVariants = {
-  hidden: { opacity: 0, x: -10 },
-  visible: (index: number) => ({
-    opacity: 1,
-    x: 0,
-    transition: {
-      duration: 0.4,
-      delay: 0.45 + index * 0.09,
-      ease: heroEase,
-    },
-  }),
-}
-
 export default function FoodWiseLanding() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [parallaxY, setParallaxY] = useState(0)
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
     const onScroll = () => {
-      const y = window.scrollY
-      setScrolled(y > 24)
-      if (!reducedMotion && y < 900) {
-        setParallaxY(y * 0.08)
-      }
+      setScrolled(window.scrollY > 24)
     }
 
     onScroll()

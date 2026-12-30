@@ -9,11 +9,8 @@ import {
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
-  History,
   Loader2,
   Search,
-  Sparkles,
-  UtensilsCrossed,
 } from 'lucide-react'
 import DashboardShell from '@/components/dashboard/dashboard-shell'
 import { useAuth } from '@/components/auth-context'

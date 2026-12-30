@@ -58,6 +58,12 @@ export default function DashboardShell({
     )
   }
 
+  const orgName =
+    user.organizationName ||
+    (typeof window !== 'undefined' &&
+      window.localStorage.getItem(`foodwise_org_name_${user.email.toLowerCase()}`)) ||
+    `Organization #${user.organizationId}`
+
   const handleSignOut = () => {
     signOut()
     router.push('/auth?mode=login')
@@ -165,10 +171,38 @@ export default function DashboardShell({
 
         {/* Main Content */}
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
-          <div className="mb-8 flex flex-col gap-4 border-b border-[#231a15]/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          {/* Premium Restaurant-Inspired Organization Banner (Dashboard Only) */}
+          {orgName && pathname === '/dashboard' && (
+            <div className="mb-6 flex items-center justify-center gap-3 px-2 sm:mb-7 sm:gap-4">
+              <span
+                className="h-px min-w-[24px] flex-1 bg-gradient-to-r from-transparent to-[#C93624]/50"
+                aria-hidden="true"
+              />
+              <span
+                className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[#C93624]/75 sm:h-2 sm:w-2"
+                aria-hidden="true"
+              />
+              <p
+                className="max-w-[75%] break-words text-center text-[26px] font-semibold leading-tight tracking-[1px] text-[#C93624] sm:text-[36px]"
+                style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
+              >
+                {orgName}
+              </p>
+              <span
+                className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[#C93624]/75 sm:h-2 sm:w-2"
+                aria-hidden="true"
+              />
+              <span
+                className="h-px min-w-[24px] flex-1 bg-gradient-to-l from-transparent to-[#C93624]/50"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          <div className="mb-7 flex flex-col gap-4 border-b border-[#231a15]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1
-                className="text-3xl font-semibold tracking-tight text-[#231a15] sm:text-4xl"
+                className="text-[32px] font-bold leading-tight tracking-tight text-[#231a15] sm:text-[48px]"
                 style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}
               >
                 {title}
