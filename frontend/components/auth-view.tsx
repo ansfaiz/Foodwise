@@ -16,10 +16,8 @@ import {
   Leaf,
   Loader2,
   Lock,
-  LogOut,
   Mail,
   MapPin,
-  ShieldCheck,
   Sparkles,
   User,
 } from 'lucide-react'

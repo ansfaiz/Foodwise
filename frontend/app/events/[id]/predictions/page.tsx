@@ -56,7 +56,7 @@ export default function EventPredictionsPage() {
   const [dishNames, setDishNames] = useState<Record<number, string>>({})
   const [prediction, setPrediction] = useState<PredictionResponse | null>(null)
   const [pastForecasts, setPastForecasts] = useState<PredictionResponse[]>([])
-  const [showPast, setShowPast] = useState(false)
+  const [showPast] = useState(false)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)

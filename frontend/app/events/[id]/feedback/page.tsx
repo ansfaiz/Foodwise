@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Save } from 'lucide-react'
 import DashboardShell from '@/components/dashboard/dashboard-shell'
@@ -9,6 +9,7 @@ import { useAuth } from '@/components/auth-context'
 import { getEvent } from '@/lib/api/events'
 import { listDishes } from '@/lib/api/dishes'
 import { getFeedback, submitFeedback } from '@/lib/api/feedback'
+import { getLatestPrediction } from '@/lib/api/predictions'
 import { ApiClientError } from '@/lib/api/client'
 import type { FeedbackResponse } from '@/lib/types/api'
 
@@ -23,12 +24,14 @@ interface DishOutcomeDraft {
 }
 
 export default function EventFeedbackPage() {
+  const router = useRouter()
   const params = useParams<{ id: string }>()
   const eventId = Number(params.id)
   const { accessToken, signOut } = useAuth()
 
   const [eventName, setEventName] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<FeedbackResponse | null>(null)
+  const [predictionId, setPredictionId] = useState<number | null>(null)
   const [actualGuestCount, setActualGuestCount] = useState('')
   const [feedbackNotes, setFeedbackNotes] = useState('')
   const [drafts, setDrafts] = useState<DishOutcomeDraft[]>([])
@@ -42,12 +45,20 @@ export default function EventFeedbackPage() {
     setLoading(true)
     setError(null)
     try {
-      const [ev, dishes, data] = await Promise.all([
+      const [ev, dishes, data, latestPrediction] = await Promise.all([
         getEvent(accessToken, eventId, signOut).catch(() => null),
         listDishes(accessToken, { onUnauthorized: signOut }).catch(() => []),
         getFeedback(accessToken, eventId, signOut),
+        getLatestPrediction(accessToken, eventId, signOut).catch(() => null),
       ])
       if (ev?.name) setEventName(ev.name)
+
+      const predictedByEventDishId: Record<number, number> = {}
+      const predictedByDishId: Record<number, number> = {}
+      for (const item of latestPrediction?.items ?? []) {
+        predictedByEventDishId[item.eventDishId] = item.estimatedConsumption
+        predictedByDishId[item.dishId] = item.estimatedConsumption
+      }
 
       const dishNameById: Record<number, string> = {}
       for (const d of dishes) dishNameById[d.id] = d.name
@@ -57,22 +68,42 @@ export default function EventFeedbackPage() {
       }
 
       setFeedback(data)
+      setPredictionId(data.feedbackPredictionId ?? latestPrediction?.id ?? null)
       setActualGuestCount(data.actualGuestCount != null ? String(data.actualGuestCount) : '')
       setFeedbackNotes(data.feedbackNotes ?? '')
       setDrafts(
-        (data.dishOutcomes ?? []).map((o) => ({
-          eventDishId: o.eventDishId,
-          dishLabel:
-            o.dishName ??
-            dishNameByEventDishId[o.eventDishId] ??
-            (o.dishId != null ? dishNameById[o.dishId] : undefined) ??
-            `Dish #${o.eventDishId}`,
-          unit: o.unit,
-          preparedQuantity: o.preparedQuantity != null ? String(o.preparedQuantity) : '',
-          actualConsumedQuantity: o.actualConsumedQuantity != null ? String(o.actualConsumedQuantity) : '',
-          leftoverQuantity: o.leftoverQuantity != null ? String(o.leftoverQuantity) : '',
-          outcomeNotes: o.outcomeNotes ?? '',
-        })),
+        (data.dishOutcomes ?? []).map((o) => {
+          const fallbackPredicted =
+            predictedByEventDishId[o.eventDishId] ??
+            (o.dishId != null ? predictedByDishId[o.dishId] : undefined)
+          const preparedVal =
+            o.preparedQuantity != null
+              ? String(o.preparedQuantity)
+              : fallbackPredicted != null
+                ? String(fallbackPredicted)
+                : ''
+          const consumedVal = o.actualConsumedQuantity != null ? String(o.actualConsumedQuantity) : ''
+          const leftoverVal =
+            o.leftoverQuantity != null
+              ? String(o.leftoverQuantity)
+              : preparedVal !== '' && consumedVal !== ''
+                ? String(Math.max(0, Number((Number(preparedVal) - Number(consumedVal)).toFixed(2))))
+                : ''
+
+          return {
+            eventDishId: o.eventDishId,
+            dishLabel:
+              o.dishName ??
+              dishNameByEventDishId[o.eventDishId] ??
+              (o.dishId != null ? dishNameById[o.dishId] : undefined) ??
+              `Dish #${o.eventDishId}`,
+            unit: o.unit,
+            preparedQuantity: preparedVal,
+            actualConsumedQuantity: consumedVal,
+            leftoverQuantity: leftoverVal,
+            outcomeNotes: o.outcomeNotes ?? '',
+          }
+        }),
       )
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to load feedback.')
@@ -86,7 +117,23 @@ export default function EventFeedbackPage() {
   }, [loadFeedback])
 
   const updateDraft = (idx: number, field: keyof DishOutcomeDraft, value: string) => {
-    setDrafts((prev) => prev.map((d, i) => (i === idx ? { ...d, [field]: value } : d)))
+    setDrafts((prev) =>
+      prev.map((d, i) => {
+        if (i !== idx) return d
+        const next = { ...d, [field]: value }
+        if (field === 'preparedQuantity' || field === 'actualConsumedQuantity') {
+          if (next.preparedQuantity !== '' && next.actualConsumedQuantity !== '') {
+            const prepared = Number(next.preparedQuantity)
+            const consumed = Number(next.actualConsumedQuantity)
+            if (Number.isFinite(prepared) && Number.isFinite(consumed)) {
+              const leftover = Math.max(0, Number((prepared - consumed).toFixed(2)))
+              next.leftoverQuantity = String(leftover)
+            }
+          }
+        }
+        return next
+      }),
+    )
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -101,20 +148,29 @@ export default function EventFeedbackPage() {
         eventId,
         {
           expectedFeedbackRevision: feedback.feedbackRevision,
+          ...(predictionId != null ? { predictionId } : {}),
           actualGuestCount: actualGuestCount ? Number(actualGuestCount) : null,
           feedbackNotes: feedbackNotes.trim() || null,
-          dishOutcomes: drafts.map((d) => ({
-            eventDishId: d.eventDishId,
-            preparedQuantity: d.preparedQuantity ? Number(d.preparedQuantity) : null,
-            actualConsumedQuantity: d.actualConsumedQuantity ? Number(d.actualConsumedQuantity) : null,
-            leftoverQuantity: d.leftoverQuantity ? Number(d.leftoverQuantity) : null,
-            outcomeNotes: d.outcomeNotes.trim() || null,
-          })),
+          dishOutcomes: drafts.map((d) => {
+            const hasQuantities =
+              d.preparedQuantity !== '' ||
+              d.actualConsumedQuantity !== '' ||
+              d.leftoverQuantity !== ''
+            return {
+              eventDishId: d.eventDishId,
+              ...(hasQuantities ? { servingStatus: 'SERVED' as const } : {}),
+              preparedQuantity: d.preparedQuantity ? Number(d.preparedQuantity) : null,
+              actualConsumedQuantity: d.actualConsumedQuantity ? Number(d.actualConsumedQuantity) : null,
+              leftoverQuantity: d.leftoverQuantity ? Number(d.leftoverQuantity) : null,
+              outcomeNotes: d.outcomeNotes.trim() || null,
+            }
+          }),
         },
         signOut,
       )
       setFeedback(updated)
-      setSuccess(`Feedback saved (revision ${updated.feedbackRevision}). Historical records updated.`)
+      setSuccess(`Feedback saved (revision ${updated.feedbackRevision}). Redirecting to History…`)
+      router.push('/history')
     } catch (err) {
       if (err instanceof ApiClientError && err.code === 'FEEDBACK_REVISION_CONFLICT') {
         setError('This feedback was updated elsewhere. Reload the latest revision and submit again.')
@@ -133,16 +189,25 @@ export default function EventFeedbackPage() {
       actions={
         <Link
           href={`/events/${eventId}`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#231a15]/15 bg-white px-3.5 py-2 text-sm font-semibold text-[#231a15] hover:bg-[#fdf8f2]"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#231a15]/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#231a15] hover:bg-[#fdf8f2]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Event
         </Link>
       }
     >
       {error && (
-        <div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#c84b31]/30 bg-[#fdf0ed] px-4 py-3 text-sm text-[#9f3520]">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c84b31]/30 bg-[#fdf0ed] px-4 py-3 text-sm text-[#9f3520]">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadFeedback}
+            className="cursor-pointer rounded-lg border border-[#c84b31]/30 bg-white px-3 py-1 text-xs font-semibold text-[#9f3520] hover:bg-[#fdf8f2]"
+          >
+            Reload latest
+          </button>
         </div>
       )}
       {success && (
